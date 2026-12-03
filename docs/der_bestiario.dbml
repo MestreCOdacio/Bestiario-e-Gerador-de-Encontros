@@ -1,0 +1,61 @@
+// Modelagem DER - Bestiário e Gerador de Encontros (dbdiagram.io / DBML)
+// 3ª Forma Normal (3FN) | 6 Tabelas | Relacionamentos 1:N e N:N
+
+Project bestiario_encontros {
+  database_type: 'SQLite'
+  Note: 'Banco de dados relacional (3FN) para Bestiário de RPG e Gerador de Encontros com Tabela de Saque'
+}
+
+Table tipos_criatura {
+  id integer [pk, increment]
+  nome text [not null, unique, note: 'Ex: Morto-Vivo, Fera, Dragão, Humanoide, Aberração']
+  descricao text
+}
+
+Table biomas {
+  id integer [pk, increment]
+  nome text [not null, unique, note: 'Ex: Floresta Sombria, Pântano Nebuloso, Caverna Vulcânica, Ruínas Antigas']
+  descricao text
+}
+
+Table criaturas {
+  id integer [pk, increment]
+  nome text [not null, unique]
+  tipo_id integer [not null, ref: > tipos_criatura.id, note: '1:N - Um tipo classifica várias criaturas']
+  nivel_desafio real [not null, note: 'CHECK (nivel_desafio > 0)']
+  vida integer [not null, note: 'CHECK (vida > 0)']
+  defesa integer [not null, note: 'CHECK (defesa > 0)']
+  raridade text [not null, note: "CHECK (raridade IN ('comum', 'incomum', 'raro'))"]
+  descricao text
+}
+
+Table itens {
+  id integer [pk, increment]
+  nome text [not null, unique]
+  categoria text [not null, note: 'Ex: Arma, Poção, Componente, Tesouro, Armadura']
+  valor_ouro integer [not null, note: 'CHECK (valor_ouro >= 0)']
+  descricao text
+}
+
+// Relacionamento N:N entre criaturas e biomas (decomposto em duas FKs 1:N)
+Table criatura_bioma {
+  criatura_id integer [not null, ref: > criaturas.id]
+  bioma_id integer [not null, ref: > biomas.id]
+
+  indexes {
+    (criatura_id, bioma_id) [pk]
+  }
+}
+
+// Relacionamento N:N entre criaturas e itens com atributos próprios da relação
+Table tabela_saque {
+  criatura_id integer [not null, ref: > criaturas.id]
+  item_id integer [not null, ref: > itens.id]
+  chance_drop real [not null, note: 'CHECK (chance_drop > 0 AND chance_drop <= 100)']
+  qtd_minima integer [not null, default: 1, note: 'CHECK (qtd_minima >= 1)']
+  qtd_maxima integer [not null, default: 1, note: 'CHECK (qtd_maxima >= qtd_minima)']
+
+  indexes {
+    (criatura_id, item_id) [pk]
+  }
+}
